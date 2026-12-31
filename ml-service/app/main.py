@@ -363,6 +363,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def system_info() -> dict[str, Any]:
         return engine.system_info()
 
+    @app.post(
+        "/system/reset",
+        dependencies=[Depends(require_api_key)],
+        tags=["System"],
+    )
+    def reset_workspace(reseed: bool = False) -> dict[str, Any]:
+        paths = db.reset_all_data()
+        for raw_path in paths["dataset_paths"] + paths["artifact_paths"]:
+            try:
+                from pathlib import Path
+
+                p = Path(raw_path)
+                if p.exists() and p.is_file():
+                    p.unlink()
+            except OSError:
+                logger.warning("Could not remove file during reset: %s", raw_path)
+        engine.cache._cache.clear()
+        if reseed:
+            engine.seed_defaults_if_empty()
+            db.log_activity("workspace_reset_reseed", "system", "workspace", {"reseed": True})
+        else:
+            db.log_activity("workspace_cleared", "system", "workspace", {"reseed": False})
+        return {
+            "cleared": True,
+            "reseeded": reseed,
+            "datasets": db.count_rows("datasets"),
+            "models": db.count_rows("models"),
+        }
+
     return app
 
 

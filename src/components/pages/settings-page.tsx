@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, RefreshCw, RotateCcw, Save, ServerCrash } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { CheckCircle2, RefreshCw, RotateCcw, Save, ServerCrash, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,19 @@ export function SettingsPage() {
     queryFn: mlopsApi.activity,
     enabled: isOnline,
     retry: false,
+  });
+
+  const resetMutation = useMutation({
+    mutationFn: (reseed: boolean) => mlopsApi.resetWorkspace(reseed),
+    onSuccess: (res) => {
+      toast.success(
+        res.reseeded
+          ? `Workspace reset to sample data (${res.datasets} datasets, ${res.models} model).`
+          : "All previous datasets, models, experiments, and logs have been deleted.",
+      );
+      retryAll();
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const handleSave = (event: FormEvent) => {
@@ -151,6 +164,52 @@ export function SettingsPage() {
               </Button>
             </div>
           </form>
+
+          <div className="mt-6 border-t border-border pt-5">
+            <h3 className="text-sm font-semibold text-foreground">Delete previous data</h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Remove previously uploaded datasets, trained models, experiments, deployments,
+              prediction logs, and stored artifacts from SQLite and disk.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={!isOnline || resetMutation.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Delete ALL previous datasets, models, experiments, deployments, and logs? This cannot be undone.",
+                    )
+                  ) {
+                    resetMutation.mutate(false);
+                  }
+                }}
+              >
+                <Trash2 className="mr-1.5 size-3.5" />
+                {resetMutation.isPending ? "Clearing…" : "Clear all data"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!isOnline || resetMutation.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Delete all previous data and restore the 3 built-in sample datasets + Iris model?",
+                    )
+                  ) {
+                    resetMutation.mutate(true);
+                  }
+                }}
+              >
+                <RotateCcw className="mr-1.5 size-3.5" />
+                Reset to sample data
+              </Button>
+            </div>
+          </div>
         </section>
 
         <section className="space-y-4 rounded-lg border border-border bg-card p-5">
@@ -230,16 +289,40 @@ export function SettingsPage() {
               ) : null}
             </div>
           ) : (
-            <div className="space-y-2 text-xs text-muted-foreground">
+            <div className="space-y-3 text-xs text-muted-foreground">
               <div className="flex items-center gap-2 text-chart-5">
                 <ServerCrash className="size-4" />
-                <span>Backend unreachable</span>
+                <span className="font-medium text-foreground">Backend unreachable</span>
               </div>
-              <p>
-                Run <code className="font-mono">docker compose up --build</code> or start{" "}
-                <code className="font-mono">uvicorn app.main:app --port 8000</code> inside{" "}
-                <code className="font-mono">ml-service/</code>.
-              </p>
+              <div className="space-y-2 rounded-lg border border-border bg-background p-3">
+                <p className="font-mono text-[10px] font-semibold uppercase text-primary">
+                  Option 1 · Run without Docker
+                </p>
+                <pre className="overflow-x-auto rounded bg-card px-2.5 py-1.5 font-mono text-[11px] text-foreground">
+                  npm run dev:local
+                </pre>
+                <p className="text-[11px]">
+                  Starts Python FastAPI + scikit-learn on port{" "}
+                  <code className="font-mono">8000</code> and the UI on{" "}
+                  <code className="font-mono">5173</code> automatically.
+                </p>
+              </div>
+              <div className="space-y-2 rounded-lg border border-border bg-background p-3">
+                <p className="font-mono text-[10px] font-semibold uppercase text-muted-foreground">
+                  Option 2 · Backend only (No Docker)
+                </p>
+                <pre className="overflow-x-auto rounded bg-card px-2.5 py-1.5 font-mono text-[11px] text-foreground">
+                  cd ml-service && .venv/bin/uvicorn app.main:app --port 8000
+                </pre>
+              </div>
+              <div className="space-y-2 rounded-lg border border-border bg-background p-3">
+                <p className="font-mono text-[10px] font-semibold uppercase text-muted-foreground">
+                  Option 3 · With Docker Compose
+                </p>
+                <pre className="overflow-x-auto rounded bg-card px-2.5 py-1.5 font-mono text-[11px] text-foreground">
+                  docker compose up --build -d
+                </pre>
+              </div>
             </div>
           )}
         </section>

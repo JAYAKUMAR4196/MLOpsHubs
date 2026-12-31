@@ -216,6 +216,25 @@ class Database:
             conn.execute("DELETE FROM models WHERE id = ?", (model_id,))
             return {"id": model_id, "artifact_path": existing["artifact_path"], "model_name": existing["model_name"]}
 
+    def reset_all_data(self) -> dict[str, list[str]]:
+        """Delete all persisted ML records and return file paths to remove from disk."""
+        with self.connect() as conn:
+            dataset_paths = [
+                str(r["file_path"])
+                for r in conn.execute("SELECT file_path FROM datasets").fetchall()
+            ]
+            artifact_paths = [
+                str(r["artifact_path"])
+                for r in conn.execute("SELECT artifact_path FROM models").fetchall()
+            ]
+            conn.execute("DELETE FROM prediction_logs")
+            conn.execute("DELETE FROM deployments")
+            conn.execute("DELETE FROM experiments")
+            conn.execute("DELETE FROM models")
+            conn.execute("DELETE FROM datasets")
+            conn.execute("DELETE FROM activity_logs")
+        return {"dataset_paths": dataset_paths, "artifact_paths": artifact_paths}
+
     def next_dataset_version(self, name: str) -> int:
         with self.connect() as conn:
             row = conn.execute(

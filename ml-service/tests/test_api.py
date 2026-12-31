@@ -300,3 +300,15 @@ def test_automl_ab_rollback_analysis_and_system_info(tmp_path: Path) -> None:
         assert "p50_latency_ms" in mon
         assert "p99_latency_ms" in mon
 
+        # Workspace clear removes all previous data
+        cleared = client.post("/system/reset?reseed=false")
+        assert cleared.status_code == 200
+        assert cleared.json()["datasets"] == 0
+        assert cleared.json()["models"] == 0
+
+        # Workspace reset with reseed restores built-in datasets and baseline model
+        reseeded = client.post("/system/reset?reseed=true")
+        assert reseeded.status_code == 200
+        assert reseeded.json()["datasets"] == 3
+        assert reseeded.json()["models"] == 1
+

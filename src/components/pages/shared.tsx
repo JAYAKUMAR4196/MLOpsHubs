@@ -151,12 +151,15 @@ export function OfflineBanner({ onRetry }: { onRetry?: () => void }) {
             ML service offline — showing read-only preview data
           </p>
           <p className="text-xs text-muted-foreground">
-            Start the FastAPI backend at{" "}
+            Run{" "}
+            <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-[11px]">
+              npm run dev:local
+            </code>{" "}
+            (no Docker needed) or start FastAPI at{" "}
             <code className="rounded bg-background/60 px-1 py-0.5 font-mono text-[11px]">
               {getApiBaseUrl()}
             </code>{" "}
-            (or update the URL in Settings) to upload datasets, train real scikit-learn models, and
-            serve live predictions.
+            to upload datasets, train real scikit-learn models, and serve live predictions.
           </p>
         </div>
       </div>

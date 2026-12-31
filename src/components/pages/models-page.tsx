@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Boxes, Rocket } from "lucide-react";
+import { Boxes, Rocket, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,6 +45,15 @@ export function ModelsPage() {
     onSuccess: (dep) => {
       toast.success(`Deployed ${dep.model_name} v${dep.model_version} to ${dep.endpoint}`);
       void navigate({ to: "/deployments" });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (modelId: string) => mlopsApi.deleteModel(modelId),
+    onSuccess: (_res, deletedId) => {
+      toast.success("Model version deleted");
+      if (selectedId === deletedId) setSelectedId(null);
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -154,6 +163,29 @@ export function ModelsPage() {
                                 Restore
                               </Button>
                             )}
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              aria-label={`Delete ${model.model_name} v${model.version}`}
+                              disabled={!isOnline || isDeployed || deleteMutation.isPending}
+                              title={
+                                isDeployed
+                                  ? "Deactivate deployment before deleting"
+                                  : "Delete model version"
+                              }
+                              className="size-8 text-muted-foreground hover:text-destructive"
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Delete model "${model.model_name}" (v${model.version}) and its experiment/log history?`,
+                                  )
+                                ) {
+                                  deleteMutation.mutate(model.id);
+                                }
+                              }}
+                            >
+                              <Trash2 className="size-3.5" />
+                            </Button>
                           </div>
                         </TableCell>
                       </TableRow>

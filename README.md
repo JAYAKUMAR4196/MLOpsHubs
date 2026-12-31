@@ -18,7 +18,21 @@ On first startup with an empty database, the FastAPI service automatically seeds
 1. `iris-species` (classification), `diabetes-progression` (regression), and `sensor-anomalies` (anomaly detection) datasets.
 2. A pre-trained, actively deployed `iris-species-classifier` (`v1`) model with baseline monitoring logs so the platform works immediately.
 
-## Quick Start with Docker Compose
+## Quick Start — Option A: Without Docker (One Command)
+
+Requires Python 3.11+ and Node.js 20+. Starts both the FastAPI + scikit-learn ML service and the Pipeline Studio frontend locally (creates `ml-service/.venv` automatically if missing):
+
+```bash
+npm run dev:local
+```
+
+- Pipeline Studio: `http://localhost:5173`
+- FastAPI ML service: `http://localhost:8000`
+- OpenAPI / Swagger docs: `http://localhost:8000/docs`
+
+Press `Ctrl+C` to stop both services cleanly.
+
+## Quick Start — Option B: With Docker Compose
 
 ```bash
 cp .env.example .env

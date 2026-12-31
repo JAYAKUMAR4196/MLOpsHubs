@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { BarChart3, Database, FileSpreadsheet, Upload } from "lucide-react";
+import { BarChart3, Database, FileSpreadsheet, Trash2, Upload } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,15 @@ export function DatasetsPage() {
       setFormError(err.message);
       toast.error(err.message);
     },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => mlopsApi.deleteDataset(id),
+    onSuccess: (_res, deletedId) => {
+      toast.success("Dataset deleted");
+      if (selectedId === deletedId) setSelectedId(null);
+    },
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const handleSubmit = (event: FormEvent) => {
@@ -199,6 +208,7 @@ export function DatasetsPage() {
                     <TableHead>Target</TableHead>
                     <TableHead>Source</TableHead>
                     <TableHead>Created</TableHead>
+                    <TableHead className="text-right">Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -233,6 +243,27 @@ export function DatasetsPage() {
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {formatDateTime(ds.created_at)}
+                        </TableCell>
+                        <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Delete ${ds.name} v${ds.version}`}
+                            disabled={!isOnline || deleteMutation.isPending}
+                            className="size-7 text-muted-foreground hover:text-destructive"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Delete dataset "${ds.name}" (v${ds.version})? Datasets referenced by trained models are protected.`,
+                                )
+                              ) {
+                                deleteMutation.mutate(ds.id);
+                              }
+                            }}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     );

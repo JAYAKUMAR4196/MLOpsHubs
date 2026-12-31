@@ -611,8 +611,13 @@ export function DashboardPage() {
         </div>
 
         {/* Copyable Terminal Commands */}
-        <div className="mt-6 grid gap-3 lg:grid-cols-2">
+        <div className="mt-6 grid gap-3 lg:grid-cols-3">
           {[
+            {
+              key: "local",
+              label: "Run ML + UI without Docker",
+              cmd: "npm run dev:local",
+            },
             {
               key: "docker",
               label: "Start everything with Docker Compose",

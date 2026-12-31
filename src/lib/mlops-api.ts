@@ -300,7 +300,7 @@ export const ALGORITHM_OPTIONS: Record<TaskType, Array<{ value: string; label: s
 };
 
 const configuredBaseUrl = import.meta.env["VITE_MLOPS_API_URL"]?.trim();
-export const DEFAULT_API_BASE_URL = (configuredBaseUrl || "http://localhost:8000").replace(
+export const DEFAULT_API_BASE_URL = (configuredBaseUrl || "http://127.0.0.1:8000").replace(
   /\/$/,
   "",
 );
@@ -318,7 +318,13 @@ export function getApiBaseUrl() {
 export function hydrateApiBaseUrl() {
   if (typeof window === "undefined") return baseUrl;
   const saved = window.localStorage.getItem("mlopshub-api-url");
-  if (saved) baseUrl = saved.replace(/\/$/, "");
+  if (saved) {
+    baseUrl = saved.replace(/\/$/, "");
+    // Prefer IPv4 loopback when upgrading saved default localhost URLs (avoids paused IPv6 Docker proxy hangs on macOS).
+    if (baseUrl === "http://localhost:8000") {
+      baseUrl = "http://127.0.0.1:8000";
+    }
+  }
   const savedThreshold = window.localStorage.getItem("mlopshub-drift-threshold");
   if (savedThreshold) {
     const parsed = Number.parseFloat(savedThreshold);
@@ -546,4 +552,16 @@ export const mlopsApi = {
   insights: () => request<InsightsSummary>("/insights"),
   activity: () => request<ActivityLogEntry[]>("/activity"),
   systemInfo: () => request<SystemInfo>("/system/info"),
+  resetWorkspace: async (reseed = false) => {
+    const result = await request<{
+      cleared: boolean;
+      reseeded: boolean;
+      datasets: number;
+      models: number;
+    }>(`/system/reset?reseed=${reseed ? "true" : "false"}`, {
+      method: "POST",
+    });
+    notifyDataChanged();
+    return result;
+  },
 };
