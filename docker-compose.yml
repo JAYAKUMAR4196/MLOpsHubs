@@ -1,0 +1,45 @@
+services:
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: mlopshub-ml-service
+    ports:
+      - "8000:8000"
+    environment:
+      MLOPSHUB_DATA_DIR: /data
+      MLOPSHUB_CORS_ORIGINS: "*"
+      MLOPSHUB_MAX_UPLOAD_MB: "10"
+      MLOPSHUB_DRIFT_WARN: "0.25"
+      MLOPSHUB_DRIFT_HIGH: "0.60"
+      MLOPSHUB_AUTO_SEED: "true"
+      # Optional: set to protect mutating and /predict endpoints
+      MLOPSHUB_API_KEY: ${MLOPSHUB_API_KEY:-}
+    volumes:
+      - mlopshub_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_MLOPS_API_URL: ${VITE_MLOPS_API_URL:-http://localhost:8000}
+    container_name: mlopshub-web
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_MLOPS_API_URL: ${VITE_MLOPS_API_URL:-http://localhost:8000}
+    depends_on:
+      ml-service:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mlopshub_data:

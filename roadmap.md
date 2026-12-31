@@ -1,0 +1,4 @@
+- [x] Build the MLOpsHub dashboard and all eight requested pages.
+- [x] Add the Python FastAPI/scikit-learn service, SQLite persistence, Docker Compose, and tests.
+- [x] Add setup, usage, and architecture documentation.
+- [x] Verify frontend build, tests, and runtime checks.
